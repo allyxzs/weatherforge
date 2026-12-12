@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WeatherForge — editor de clima e estações para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0f1b2d;color:#e8f2fb}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#16263d;border-bottom:3px solid #38bdf8;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#1d3352;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#38bdf8}
+  .sub{opacity:.88;font-size:.95rem;margin-top:2px;max-width:900px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  main>*{min-width:0}
+  .full{grid-column:1/-1}
+  .card{background:#16263d;border:1px solid #2a4568;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#38bdf8}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.92}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #3a5a85;background:#0f1b2d;color:#e8f2fb;font:inherit;min-width:0}
+  button{background:#0284c7;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#0ea5e9} button.sec{background:#2a4568} button.sec:hover{background:#35567f}
+  button.destaque{background:#0f766e} button.destaque:hover{background:#14b8a6}
+  button.perigo{background:#8c3b4e} button.perigo:hover{background:#a34a5f}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto;min-width:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+  #msg{min-height:1.4em;margin-top:10px;color:#7dd3fc;overflow-wrap:anywhere}
+  .legenda{font-size:.8rem;opacity:.87;margin-top:8px;line-height:1.55}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:10px}
+  .stat{background:#0f1b2d;border:1px solid #2a4568;border-radius:10px;padding:8px;text-align:center}
+  .stat b{display:block;font-size:1.05rem;color:#38bdf8;overflow-wrap:anywhere}
+  .stat span{font-size:.75rem;opacity:.87}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #2a4568;flex-wrap:wrap}
+  .lista .txt{overflow-wrap:anywhere;min-width:0}
+  .lista .botoes{display:flex;gap:5px;flex-wrap:wrap}
+  .mini{background:transparent;border:1px solid #3a5a85;color:#dbeafe;padding:3px 8px;font-size:.82rem;border-radius:6px;cursor:pointer}
+  .mini:hover{background:#2a4568} .mini.excluir:hover{background:#8c3b4e}
+  .vazio{opacity:.75;font-size:.9rem}
+  .clima{display:flex;gap:10px;padding:10px;border:1px solid #2a4568;border-radius:10px;margin-bottom:8px;background:#122036;align-items:flex-start}
+  .clima canvas{width:40px;height:40px;image-rendering:pixelated;background:#1d3352;border-radius:8px;padding:3px;flex:0 0 auto}
+  .clima .info{flex:1 1 auto;min-width:0}
+  .clima .nome{font-weight:700;overflow-wrap:anywhere}
+  .clima .meta{font-size:.8rem;opacity:.88;margin-top:3px;line-height:1.55;overflow-wrap:anywhere}
+  .clima .acoes{display:flex;gap:5px;flex-wrap:wrap;flex:0 0 auto}
+  .badge{display:inline-block;border-radius:20px;padding:0 8px;font-size:.72rem;background:#2a4568;color:#dbeafe;vertical-align:middle;margin:1px 2px 1px 0}
+  .icones{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .iconeBtn{background:#0f1b2d;border:2px solid #2a4568;border-radius:8px;padding:4px;cursor:pointer;line-height:0}
+  .iconeBtn canvas{width:32px;height:32px;image-rendering:pixelated}
+  .iconeBtn.sel{border-color:#38bdf8;background:#12314d}
+  .modRow{display:grid;grid-template-columns:1fr 110px auto;gap:8px;margin-top:6px;align-items:end}
+  .estacoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .estacao{border:1px solid #2a4568;border-radius:10px;padding:10px;background:#122036}
+  .estacao h3{margin:0 0 4px;font-size:.95rem;color:#2dd4bf}
+  .matrizWrap{overflow-x:auto;max-width:100%;margin-top:8px}
+  table.matriz{border-collapse:collapse;font-size:.8rem;min-width:100%}
+  table.matriz th,table.matriz td{border:1px solid #2a4568;padding:3px;text-align:center;white-space:nowrap}
+  table.matriz th{background:#122036;color:#7dd3fc;white-space:normal;overflow-wrap:anywhere}
+  table.matriz td:first-child{text-align:left;font-weight:600}
+  table.matriz input{width:42px;padding:4px 2px;text-align:center}
+  td.somaRuim,span.somaRuim{color:#fda4af;font-weight:700}
+  td.somaOk{color:#6ee7b7}
+  #matrizAviso{margin-top:10px;font-size:.9rem;line-height:1.6}
+  #matrizAviso .ok{color:#6ee7b7} #matrizAviso .aviso{color:#fcd34d}
+  #grafico{width:100%;height:auto;background:#0b1626;border:1px solid #2a4568;border-radius:10px;margin-top:10px}
+  .dist{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:.9rem;margin-top:6px}
+  .dist div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed #2a4568;padding:3px 0;min-width:0}
+  .barra{height:10px;background:#0f1b2d;border:1px solid #2a4568;border-radius:8px;overflow:hidden;margin:3px 0 8px}
+  .barra>i{display:block;height:100%;background:linear-gradient(90deg,#0284c7,#2dd4bf)}
+  .evento{border-left:4px solid #f59e0b;background:#122036;border-radius:6px;padding:7px 10px;margin-top:6px;font-size:.9rem;overflow-wrap:anywhere}
+  .evento.seca{border-left-color:#eab308}
+  table.resumo{border-collapse:collapse;width:100%;font-size:.88rem;margin-top:6px}
+  table.resumo th,table.resumo td{border-bottom:1px dashed #2a4568;padding:5px 6px;text-align:right}
+  table.resumo th:first-child,table.resumo td:first-child{text-align:left}
+  .simBotoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .simBotoes button{flex:1 1 auto}
+  @media (max-width:900px){main{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.grid2,.grid3,.estacoes{grid-template-columns:1fr}.dist{grid-template-columns:1fr}.modRow{grid-template-columns:1fr 90px auto}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" aria-label="Mascote Lia"></canvas>
+  <div>
+    <h1>Weather<span class="forge">Forge</span></h1>
+    <div class="sub">Editor de clima e estações para jogos — climas com temperatura, precipitação, vento e efeitos de gameplay, estações do ano, matriz de transição entre climas e um simulador de calendário com seed determinística para testar o ano inteiro antes de codar.</div>
+  </div>
+</header>
+<main>
+  <section class="full">
+    <div class="card">
+      <h2>🌦️ Conjunto de clima</h2>
+      <div class="row" style="margin-top:0">
+        <div style="flex:2 1 220px"><label for="nomeConjunto" style="margin-top:0">Nome do conjunto</label><input id="nomeConjunto" type="text" placeholder="Ex.: Clima do meu jogo"></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnPreset" class="sec">📂 Exemplo: Clima de Aurel</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnNovo" class="sec">✨ Novo conjunto</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnBiblioteca">💾 Salvar na biblioteca</button></div>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="stats">
+        <div class="stat"><b id="stClimas">–</b><span>climas</span></div>
+        <div class="stat"><b id="stEstacoes">–</b><span>estações</span></div>
+        <div class="stat"><b id="stAno">–</b><span>dias no ano</span></div>
+        <div class="stat"><b id="stMatriz">–</b><span>matriz de transição</span></div>
+      </div>
+      <div class="row">
+        <button id="btnExportar" class="destaque">⬇ Exportar JSON</button>
+        <button id="btnImportar" class="sec">⬆ Importar JSON…</button>
+        <input id="fileImport" type="file" accept=".json,application/json" hidden>
+      </div>
+      <div class="legenda">O exemplo <b>Clima de Aurel</b> é <b>genérico e não-cânone</b> — inventado só para demonstrar a ferramenta, não é o clima oficial de nenhum jogo. Tudo fica salvo automaticamente no navegador.</div>
+      <h2 style="margin-top:16px">📚 Biblioteca</h2>
+      <ul class="lista" id="listaBiblioteca"></ul>
+      <p class="vazio" id="bibVazia">Nenhum conjunto guardado ainda. Salve o atual para reutilizar depois.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2 id="editorTitulo">✏️ Novo clima</h2>
+      <label for="fNome">Nome</label>
+      <input id="fNome" type="text" placeholder="Ex.: Chuva forte">
+      <label>Ícone 16×16 (desenhado por código)</label>
+      <div class="icones" id="icones"></div>
+      <div class="grid3">
+        <div><label for="fTempBase">Temperatura base (°C)</label><input id="fTempBase" type="number" step="0.5" value="20"></div>
+        <div><label for="fTempVar">Variação diária (±°C)</label><input id="fTempVar" type="number" step="0.5" min="0" value="2"></div>
+        <div><label for="fPrecip">Precipitação (mm/dia)</label><input id="fPrecip" type="number" step="0.5" min="0" value="0"></div>
+        <div><label for="fVento">Vento (km/h)</label><input id="fVento" type="number" step="1" min="0" value="10"></div>
+        <div><label for="fUmidade">Umidade (%)</label><input id="fUmidade" type="number" step="1" min="0" max="100" value="50"></div>
+      </div>
+      <label for="fEfeito">Efeito de gameplay (texto livre)</label>
+      <input id="fEfeito" type="text" placeholder="Ex.: fogo -20%, movimento -10%">
+      <label>Modificadores estruturados (chave / valor %)</label>
+      <div id="mods"></div>
+      <div class="row"><button id="btnAddMod" class="sec" type="button">➕ Adicionar modificador</button></div>
+      <div class="row">
+        <button id="btnSalvar">💾 Salvar clima</button>
+        <button id="btnCancelarEdicao" class="sec" hidden>Cancelar edição</button>
+      </div>
+      <div class="legenda">Temperatura do dia = <b>base do clima + viés da estação + sorteio dentro de ±variação</b>. Precipitação do dia = precipitação do clima ajustada pelo viés da estação e por um fator sorteado (0,7×–1,3×), nunca negativa.</div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Climas do conjunto</h2>
+      <div id="listaClimas"></div>
+      <p class="vazio" id="climasVazio" hidden>Nenhum clima ainda. Crie o primeiro no editor acima.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <h2>🍂 Estações do ano</h2>
+      <div class="estacoes" id="estacoes"></div>
+      <div class="legenda">As estações se repetem em ciclo na ordem acima, cada uma pela sua <b>duração em dias</b>. O <b>viés de temperatura</b> soma °C ao clima do dia; o <b>viés de precipitação</b> ajusta a chuva em % (ex.: −20 = 20% menos chuva; +50 = metade a mais).</div>
+    </div>
+
+    <div class="card">
+      <h2>🔀 Matriz de transição</h2>
+      <div class="legenda" style="margin:0">Probabilidade (%) de o clima de <b>amanhã</b> (coluna) dado o clima de <b>hoje</b> (linha). Cada linha deveria somar <b>100</b>.</div>
+      <div class="matrizWrap"><table class="matriz" id="matriz"></table></div>
+      <div id="matrizAviso"></div>
+      <div class="legenda">Na simulação, linha que não soma 100 é <b>normalizada automaticamente</b> (cada valor vira sua fração da soma). Linha somando <b>0</b> = o clima <b>permanece o mesmo</b> no dia seguinte. No import JSON, linha somando 0 é <b>recusada</b>.</div>
+    </div>
+  </section>
+
+  <section class="full">
+    <div class="card">
+      <h2>📅 Simulador de calendário</h2>
+      <div class="legenda" style="margin:0">Roda o calendário dia a dia a partir do <b>primeiro clima</b> da lista, sorteando as transições com uma <b>seed determinística</b>: mesma seed = mesma sequência, dia a dia, sempre conferível.</div>
+      <div class="grid3">
+        <div><label for="simDias">Dias para simular (1–3650)</label><input id="simDias" type="number" min="1" max="3650" step="1" value="365"></div>
+        <div><label for="simSeed">Seed (número inteiro)</label><input id="simSeed" type="number" step="1" value="42"></div>
+        <div><label for="simLimiar">Limiar de onda de calor (°C, acima de)</label><input id="simLimiar" type="number" step="0.5" value="32"></div>
+      </div>
+      <div class="simBotoes">
+        <button class="sec" data-dias="1">▶ 1 dia</button>
+        <button class="sec" data-dias="7">▶ 7 dias</button>
+        <button class="sec" data-dias="30">▶ 30 dias</button>
+        <button class="sec" data-dias="365">▶ 365 dias</button>
+        <button id="btnSimular">🌦️ Simular</button>
+      </div>
+      <canvas id="grafico" width="1100" height="340" aria-label="Gráfico de temperatura e precipitação por dia"></canvas>
+      <div class="legenda">🟠 linha = temperatura do dia (°C) · 🔵 barras = precipitação do dia (mm). Eixos com mínimo/máximo do período simulado.</div>
+      <div class="stats">
+        <div class="stat"><b id="simTotal">–</b><span>dias simulados</span></div>
+        <div class="stat"><b id="simTempMedia">–</b><span>temperatura média</span></div>
+        <div class="stat"><b id="simPrecipTotal">–</b><span>precipitação total</span></div>
+        <div class="stat"><b id="simEventosQtd">–</b><span>eventos extremos</span></div>
+      </div>
+      <div class="grid2">
+        <div>
+          <h2 style="margin-top:16px">🌤️ Dias por clima</h2>
+          <div id="simContagem"></div>
+        </div>
+        <div>
+          <h2 style="margin-top:16px">🍂 Médias por estação</h2>
+          <div id="simEstacoes"></div>
+          <h2 style="margin-top:16px">🏆 Extremos do período</h2>
+          <div id="simExtremos" style="font-size:.92rem;line-height:1.7"></div>
+        </div>
+      </div>
+      <h2 style="margin-top:16px">⚠️ Eventos extremos</h2>
+      <div class="legenda" style="margin:0">🔥 <b>Onda de calor:</b> 3+ dias seguidos acima do limiar. 🏜️ <b>Seca:</b> 7+ dias seguidos com precipitação &lt; 1 mm.</div>
+      <div id="simEventos"></div>
+      <p class="vazio" id="simEventosVazio" hidden>Nenhum evento extremo no período simulado.</p>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s??"").trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const fmt=(n,casas=1)=>Number(n).toLocaleString("pt-BR",{minimumFractionDigits:casas,maximumFractionDigits:casas});
+const r2=n=>Math.round(n*100)/100;
+
+/* ---------- mascote Lia (mesmo mapa 16x16 dos outros Forges) ---------- */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+drawLiaInto($("mascot"));
+
+/* ---------- ícones 16x16 desenhados por código ---------- */
+function P(x,px,py,w,h,c){x.fillStyle=c;x.fillRect(px,py,w,h);}
+function nuvem(x,cor,sombra){P(x,5,4,6,2,cor);P(x,3,6,10,3,cor);P(x,2,8,12,2,cor);P(x,4,10,9,1,sombra);}
+const ICONS={
+  sol:{label:"Sol",draw(x){P(x,7,0,2,3,"#fbbf24");P(x,7,13,2,3,"#fbbf24");P(x,0,7,3,2,"#fbbf24");P(x,13,7,3,2,"#fbbf24");P(x,2,2,2,2,"#f59e0b");P(x,12,2,2,2,"#f59e0b");P(x,2,12,2,2,"#f59e0b");P(x,12,12,2,2,"#f59e0b");P(x,5,4,6,2,"#fde68a");P(x,4,6,8,4,"#fde68a");P(x,5,10,6,2,"#fbbf24");P(x,6,6,2,2,"#fff7d6");}},
+  nuvem:{label:"Nuvem",draw(x){nuvem(x,"#cbd5e1","#94a3b8");P(x,5,5,3,2,"#f1f5f9");}},
+  chuva:{label:"Chuva",draw(x){nuvem(x,"#94a3b8","#64748b");for(const cx of [3,7,11]){P(x,cx,12,1,2,"#38bdf8");P(x,cx-1,14,1,2,"#0284c7");}}},
+  tempestade:{label:"Tempestade",draw(x){nuvem(x,"#64748b","#475569");P(x,8,10,3,2,"#facc15");P(x,7,12,3,2,"#facc15");P(x,6,14,2,2,"#eab308");P(x,3,12,1,3,"#38bdf8");P(x,12,12,1,3,"#38bdf8");}},
+  neve:{label:"Neve",draw(x){nuvem(x,"#e2e8f0","#cbd5e1");for(const cx of [3,7,11]){P(x,cx,12,2,2,"#f8fafc");P(x,cx,14,1,1,"#bae6fd");}}},
+  neblina:{label:"Neblina",draw(x){nuvem(x,"#a8b8c8","#8fa3b8");P(x,2,12,12,1,"#cbd5e1");P(x,4,14,9,1,"#94a3b8");P(x,1,15,7,1,"#cbd5e1");}},
+  vento:{label:"Vento",draw(x){P(x,2,4,9,2,"#7dd3fc");P(x,10,3,3,2,"#7dd3fc");P(x,12,5,2,2,"#38bdf8");P(x,1,8,11,2,"#38bdf8");P(x,11,7,3,2,"#38bdf8");P(x,13,9,2,2,"#0284c7");P(x,3,12,8,2,"#7dd3fc");P(x,10,13,3,2,"#38bdf8");}},
+  arcoiris:{label:"Arco-íris",draw(x){const cores=["#ef4444","#f97316","#facc15","#22c55e","#38bdf8"];cores.forEach((c,i)=>{P(x,2+i,10-i,2,4,c);P(x,12-i,10-i,2,4,c);P(x,2+i,6-i,12-2*i,1,c);});P(x,1,12,5,3,"#e2e8f0");P(x,10,12,5,3,"#e2e8f0");}},
+  granizo:{label:"Granizo",draw(x){nuvem(x,"#94a3b8","#64748b");for(const cx of [3,7,11]){P(x,cx,12,2,2,"#e0f2fe");P(x,cx,14,2,1,"#7dd3fc");}}},
+  seca:{label:"Seca / poeira",draw(x){P(x,6,1,4,4,"#f59e0b");P(x,7,0,2,1,"#fbbf24");P(x,1,11,14,2,"#d97706");P(x,0,13,16,3,"#b45309");P(x,3,12,4,1,"#78350f");P(x,9,14,5,1,"#78350f");P(x,6,15,3,1,"#451a03");}},
+  lua:{label:"Noite / lua",draw(x){P(x,9,1,4,2,"#fde68a");P(x,7,3,4,3,"#fde68a");P(x,6,6,4,4,"#facc15");P(x,7,10,4,3,"#facc15");P(x,9,13,4,2,"#eab308");P(x,2,3,1,1,"#e2e8f0");P(x,3,8,1,1,"#e2e8f0");P(x,13,6,1,1,"#e2e8f0");P(x,1,12,2,1,"#bae6fd");}},
+  onda:{label:"Onda de calor",draw(x){P(x,5,2,6,2,"#fb923c");P(x,4,4,8,4,"#f97316");P(x,5,8,6,2,"#ea580c");P(x,2,12,3,1,"#fca5a5");P(x,6,13,4,1,"#f87171");P(x,11,12,3,1,"#fca5a5");P(x,4,14,8,1,"#ef4444");}}
+};
+function drawIconInto(canvas,icon){
+  const x=canvas.getContext("2d");x.clearRect(0,0,16,16);
+  (ICONS[icon]||ICONS.sol).draw(x);
+}
+function iconHash(icon){
+  const c=document.createElement("canvas");c.width=16;c.height=16;drawIconInto(c,icon);
+  const d=c.getContext("2d").getImageData(0,0,16,16).data;
+  let h=0x811c9dc5;for(let i=0;i<d.length;i++){h^=d[i];h=Math.imul(h,0x01000193)>>>0;}
+  return h.toString(16).padStart(8,"0");
+}
+
+/* ---------- estado ---------- */
+const LS_KEY="weatherforge:v1";
+let seq=1;
+const novoId=prefixo=>(prefixo||"w")+(Date.now().toString(36))+(seq++);
+let conjunto={name:"Clima de Aurel",weathers:[],seasons:[],transitions:{}};
+let biblioteca=[];
+let editandoId=null;
+let iconeSel="sol";
+let ultimaSim=null;
+
+function presetData(){
+  const w=(name,icon,tempBase,tempVar,precip,wind,humidity,effect,modifiers)=>
+    ({id:novoId("w"),name,icon,tempBase,tempVar,precip,wind,humidity,effect,modifiers});
+  const weathers=[
+    w("Ensolarado","sol",24,3,0,12,45,"fogo +10%, movimento +5%",[{key:"fogo",value:10},{key:"movimento",value:5}]),
+    w("Nublado","nuvem",20,2,0.5,15,60,"sem efeito",[]),
+    w("Chuva","chuva",17,2,12,20,85,"fogo -20%, movimento -10%",[{key:"fogo",value:-20},{key:"movimento",value:-10}]),
+    w("Tempestade","tempestade",19,3,30,55,90,"fogo -40%, raio pode atingir o jogador",[{key:"fogo",value:-40},{key:"movimento",value:-20}]),
+    w("Neve","neve",0,3,8,18,80,"movimento -25%, frio drena stamina",[{key:"movimento",value:-25},{key:"stamina",value:-15}]),
+    w("Neblina","neblina",12,1.5,1,5,95,"visão -40%, furtividade +20%",[{key:"visao",value:-40},{key:"furtividade",value:20}]),
+    w("Ventania","vento",21,3,0,65,40,"projéteis -30% de precisão",[{key:"projeteis",value:-30}]),
+    w("Arco-íris pós-chuva","arcoiris",22,2,2,10,70,"sorte +15%",[{key:"sorte",value:15}])
+  ];
+  const seasons=[
+    {id:novoId("s"),name:"Primavera",duration:90,tempBias:2,precipBiasPct:10},
+    {id:novoId("s"),name:"Verão",duration:92,tempBias:7,precipBiasPct:-20},
+    {id:novoId("s"),name:"Outono",duration:91,tempBias:-1,precipBiasPct:15},
+    {id:novoId("s"),name:"Inverno",duration:92,tempBias:-8,precipBiasPct:20}
+  ];
+  const linhas=[
+    [45,25,5,0,0,5,15,5],
+    [20,30,25,5,5,10,5,0],
+    [5,25,30,15,5,10,5,5],
+    [0,15,35,20,0,5,20,5],
+    [5,30,10,0,35,15,5,0],
+    [15,30,20,0,0,25,5,5],
+    [25,25,10,10,0,0,30,0],
+    [40,25,10,0,0,5,10,10]
+  ];
+  const transitions={};
+  weathers.forEach((origem,i)=>{
+    transitions[origem.id]={};
+    weathers.forEach((destino,j)=>{transitions[origem.id][destino.id]=linhas[i][j];});
+  });
+  return {name:"Clima de Aurel",weathers,seasons,transitions};
+}
+function conjuntoVazio(nome){
+  const seasons=[
+    {id:novoId("s"),name:"Primavera",duration:90,tempBias:2,precipBiasPct:10},
+    {id:novoId("s"),name:"Verão",duration:92,tempBias:7,precipBiasPct:-20},
+    {id:novoId("s"),name:"Outono",duration:91,tempBias:-1,precipBiasPct:15},
+    {id:novoId("s"),name:"Inverno",duration:92,tempBias:-8,precipBiasPct:20}
+  ];
+  return {name:nome||"Meu clima",weathers:[],seasons,transitions:{}};
+}
+function salvarLS(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify({conjunto,biblioteca}));}catch(e){}
+}
+function carregarLS(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);if(!raw)return false;
+    const d=JSON.parse(raw);
+    if(!d||!d.conjunto||!Array.isArray(d.conjunto.weathers)||!Array.isArray(d.conjunto.seasons))return false;
+    conjunto=d.conjunto;biblioteca=Array.isArray(d.biblioteca)?d.biblioteca:[];
+    return true;
+  }catch(e){return false;}
+}
+function msg(t){$("msg").textContent=t;}
+const porId=id=>conjunto.weathers.find(w=>w.id===id)||null;
+
+/* ---------- validação ---------- */
+function validarClima(dados){
+  if(!dados.name||!String(dados.name).trim())return "Dê um nome ao clima.";
+  if(!ICONS[dados.icon])return "Ícone inválido.";
+  for(const campo of ["tempBase","tempVar","precip","wind","humidity"])
+    if(!Number.isFinite(Number(dados[campo])))return "Campo numérico inválido: "+campo+".";
+  if(Number(dados.tempVar)<0)return "A variação diária não pode ser negativa.";
+  if(Number(dados.precip)<0)return "A precipitação não pode ser negativa.";
+  if(Number(dados.wind)<0)return "O vento não pode ser negativo.";
+  if(Number(dados.humidity)<0||Number(dados.humidity)>100)return "A umidade precisa ficar entre 0 e 100%.";
+  for(const m of (dados.modifiers||[])){
+    if(!m||!String(m.key||"").trim())return "Modificador sem chave.";
+    if(!Number.isFinite(Number(m.value)))return "Modificador “"+m.key+"” com valor inválido.";
+  }
+  return null;
+}
+function limparClima(dados,id){
+  return {id,name:String(dados.name).trim(),icon:dados.icon,
+    tempBase:Number(dados.tempBase),tempVar:Number(dados.tempVar),precip:Number(dados.precip),
+    wind:Number(dados.wind),humidity:Number(dados.humidity),
+    effect:String(dados.effect||"").trim(),
+    modifiers:(dados.modifiers||[]).map(m=>({key:String(m.key).trim(),value:Number(m.value)}))};
+}
+function somaLinha(id){
+  const linha=conjunto.transitions[id]||{};
+  return conjunto.weathers.reduce((s,w)=>s+(Number(linha[w.id])||0),0);
+}
+function linhasInvalidas(){
+  return conjunto.weathers.filter(w=>Math.abs(somaLinha(w.id)-100)>0.001)
+    .map(w=>({id:w.id,name:w.name,soma:r2(somaLinha(w.id))}));
+}
+
+/* ---------- CRUD de climas ---------- */
+function addWeather(dados){
+  const erro=validarClima(dados);if(erro)return {ok:false,error:erro};
+  const w=limparClima(dados,novoId("w"));
+  conjunto.weathers.push(w);
+  conjunto.transitions[w.id]={};
+  for(const outro of conjunto.weathers){
+    conjunto.transitions[w.id][outro.id]=outro.id===w.id?100:0;
+    if(outro.id!==w.id){
+      conjunto.transitions[outro.id]=conjunto.transitions[outro.id]||{};
+      if(conjunto.transitions[outro.id][w.id]==null)conjunto.transitions[outro.id][w.id]=0;
+    }
+  }
+  salvarLS();renderTudo();
+  return {ok:true,weather:clone(w)};
+}
+function updateWeather(id,dados){
+  const atual=porId(id);if(!atual)return {ok:false,error:"Clima não encontrado."};
+  const erro=validarClima(dados);if(erro)return {ok:false,error:erro};
+  Object.assign(atual,limparClima(dados,id));
+  salvarLS();renderTudo();
+  return {ok:true,weather:clone(atual)};
+}
+function duplicateWeather(id){
+  const w=porId(id);if(!w)return {ok:false,error:"Clima não encontrado."};
+  const copia=clone(w);copia.id=novoId("w");copia.name=w.name+" (cópia)";
+  conjunto.weathers.push(copia);
+  conjunto.transitions[copia.id]={};
+  for(const outro of conjunto.weathers){
+    conjunto.transitions[copia.id][outro.id]=outro.id===copia.id
+      ?(Number((conjunto.transitions[id]||{})[id])||0)
+      :(Number((conjunto.transitions[id]||{})[outro.id])||0);
+    if(outro.id!==copia.id){
+      conjunto.transitions[outro.id]=conjunto.transitions[outro.id]||{};
+      conjunto.transitions[outro.id][copia.id]=0;
+    }
+  }
+  salvarLS();renderTudo();
+  return {ok:true,weather:clone(copia)};
+}
+function deleteWeather(id){
+  const w=porId(id);if(!w)return {ok:false,error:"Clima não encontrado."};
+  if(conjunto.weathers.length<=1)return {ok:false,error:"O conjunto precisa de pelo menos 1 clima."};
+  conjunto.weathers=conjunto.weathers.filter(x=>x.id!==id);
+  delete conjunto.transitions[id];
+  for(const outro of conjunto.weathers)
+    if(conjunto.transitions[outro.id])delete conjunto.transitions[outro.id][id];
+  if(editandoId===id)cancelarEdicao();
+  salvarLS();renderTudo();
+  return {ok:true};
+}
+function updateSeason(index,dados){
+  const s=conjunto.seasons[index];if(!s)return {ok:false,error:"Estação não encontrada."};
+  if(dados.name!=null&&!String(dados.name).trim())return {ok:false,error:"Dê um nome à estação."};
+  if(dados.duration!=null&&(!Number.isFinite(Number(dados.duration))||Number(dados.duration)<1))
+    return {ok:false,error:"A duração precisa ser de pelo menos 1 dia."};
+  for(const campo of ["tempBias","precipBiasPct"])
+    if(dados[campo]!=null&&!Number.isFinite(Number(dados[campo])))
+      return {ok:false,error:"Viés inválido: "+campo+"."};
+  if(dados.name!=null)s.name=String(dados.name).trim();
+  if(dados.duration!=null)s.duration=Math.round(Number(dados.duration));
+  if(dados.tempBias!=null)s.tempBias=Number(dados.tempBias);
+  if(dados.precipBiasPct!=null)s.precipBiasPct=Number(dados.precipBiasPct);
+  salvarLS();renderCabecalho();
+  return {ok:true,season:clone(s)};
+}
+function setTransition(fromId,toId,value){
+  if(!porId(fromId)||!porId(toId))return {ok:false,error:"Clima de origem ou destino inexistente."};
+  const v=Number(value);
+  if(!Number.isFinite(v)||v<0)return {ok:false,error:"Probabilidade inválida (use 0 ou mais)."};
+  conjunto.transitions[fromId]=conjunto.transitions[fromId]||{};
+  conjunto.transitions[fromId][toId]=v;
+  salvarLS();renderMatrizAviso();renderCabecalho();
+  return {ok:true,soma:r2(somaLinha(fromId))};
+}
+
+/* ---------- simulador ---------- */
+function mulberry32(seed){
+  let a=seed>>>0;
+  return function(){
+    a|=0;a=a+0x6D2B79F5|0;
+    let t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t;
+    return ((t^t>>>14)>>>0)/4294967296;
+  };
+}
+function estacaoDoDia(dia){
+  const total=conjunto.seasons.reduce((s,x)=>s+x.duration,0)||1;
+  let pos=(dia-1)%total;
+  for(const s of conjunto.seasons){
+    if(pos<s.duration)return s;
+    pos-=s.duration;
+  }
+  return conjunto.seasons[conjunto.seasons.length-1];
+}
+function proximoClima(atual,rng){
+  const linha=conjunto.transitions[atual.id]||{};
+  const pesos=conjunto.weathers.map(w=>Math.max(0,Number(linha[w.id])||0));
+  const soma=pesos.reduce((s,p)=>s+p,0);
+  if(soma<=0)return atual; /* linha zerada: permanece no mesmo clima */
+  let sorteio=rng()*soma; /* normalização automática da linha */
+  for(let i=0;i<conjunto.weathers.length;i++){
+    sorteio-=pesos[i];
+    if(sorteio<0)return conjunto.weathers[i];
+  }
+  return conjunto.weathers[conjunto.weathers.length-1];
+}
+function detectarEventos(days,limiar){
+  const heatwaves=[],droughts=[];
+  let inicioCalor=null,inicioSeca=null;
+  const fechar=(lista,inicio,fim,minimo)=>{
+    if(inicio!=null&&fim-inicio+1>=minimo)
+      lista.push({startDay:inicio,endDay:fim,length:fim-inicio+1});
+  };
+  for(const d of days){
+    if(d.temp>limiar){if(inicioCalor==null)inicioCalor=d.day;}
+    else{fechar(heatwaves,inicioCalor,d.day-1,3);inicioCalor=null;}
+    if(d.precip<1){if(inicioSeca==null)inicioSeca=d.day;}
+    else{fechar(droughts,inicioSeca,d.day-1,7);inicioSeca=null;}
+  }
+  const ultimo=days.length?days[days.length-1].day:0;
+  fechar(heatwaves,inicioCalor,ultimo,3);
+  fechar(droughts,inicioSeca,ultimo,7);
+  return {heatwaves,droughts};
+}
+function computeSimulation(totalDias,seed,limiarCalor){
+  const dias=Math.max(1,Math.min(3650,Math.floor(Number(totalDias)||1)));
+  const seedNum=Math.floor(Number(seed)||0);
+  const limiar=Number.isFinite(Number(limiarCalor))?Number(limiarCalor):32;
+  if(!conjunto.weathers.length)return {ok:false,error:"Cadastre pelo menos 1 clima para simular."};
+  if(!conjunto.seasons.length)return {ok:false,error:"Cadastre pelo menos 1 estação para simular."};
+  const rng=mulberry32(seedNum);
+  let atual=conjunto.weathers[0];
+  const days=[];
+  for(let dia=1;dia<=dias;dia++){
+    const estacao=estacaoDoDia(dia);
+    const temp=r2(atual.tempBase+estacao.tempBias+(rng()*2-1)*atual.tempVar);
+    const precipBase=atual.precip*(1+estacao.precipBiasPct/100);
+    const precip=r2(Math.max(0,precipBase*(0.7+rng()*0.6)));
+    const wind=r2(Math.max(0,atual.wind*(0.7+rng()*0.6)));
+    const humidity=r2(Math.max(0,Math.min(100,atual.humidity+(rng()*10-5))));
+    days.push({day:dia,weatherId:atual.id,weatherName:atual.name,icon:atual.icon,
+      seasonId:estacao.id,seasonName:estacao.name,temp,precip,wind,humidity});
+    if(dia<dias)atual=proximoClima(atual,rng);
+  }
+  const counts={};
+  for(const w of conjunto.weathers)counts[w.id]={id:w.id,name:w.name,count:0};
+  for(const d of days)counts[d.weatherId].count++;
+  const seasonStats={};
+  for(const s of conjunto.seasons)seasonStats[s.id]={id:s.id,name:s.name,days:0,tempSum:0,precipSum:0};
+  for(const d of days){
+    const st=seasonStats[d.seasonId];if(!st)continue;
+    st.days++;st.tempSum+=d.temp;st.precipSum+=d.precip;
+  }
+  for(const id of Object.keys(seasonStats)){
+    const st=seasonStats[id];
+    st.tempAvg=st.days?r2(st.tempSum/st.days):null;
+    st.precipAvg=st.days?r2(st.precipSum/st.days):null;
+    delete st.tempSum;delete st.precipSum;
+  }
+  const extremo=(fn)=>days.reduce((m,d)=>fn(d,m)?d:m,days[0]);
+  const quente=extremo((d,m)=>d.temp>m.temp);
+  const frio=extremo((d,m)=>d.temp<m.temp);
+  const chuvoso=extremo((d,m)=>d.precip>m.precip);
+  return {ok:true,totalDays:dias,seed:seedNum,heatThreshold:limiar,days,
+    counts:Object.values(counts),seasonStats:Object.values(seasonStats),
+    extremes:{
+      hottest:{day:quente.day,temp:quente.temp,weatherName:quente.weatherName},
+      coldest:{day:frio.day,temp:frio.temp,weatherName:frio.weatherName},
+      rainiest:{day:chuvoso.day,precip:chuvoso.precip,weatherName:chuvoso.weatherName}},
+    events:detectarEventos(days,limiar),
+    tempAvg:r2(days.reduce((s,d)=>s+d.temp,0)/dias),
+    precipTotal:r2(days.reduce((s,d)=>s+d.precip,0))};
+}
+function simulate(totalDias,seed,limiarCalor){
+  const r=computeSimulation(totalDias,seed,limiarCalor);
+  if(r.ok){ultimaSim=r;renderSimulacao();}
+  return r;
+}
+
+/* ---------- export / import ---------- */
+function exportData(){
+  return {app:"weatherforge",version:1,name:conjunto.name,
+    weathers:clone(conjunto.weathers),seasons:clone(conjunto.seasons),
+    transitions:clone(conjunto.transitions)};
+}
+function importText(texto){
+  let d;
+  try{d=JSON.parse(texto);}catch(e){return {ok:false,error:"Isso não é JSON válido."};}
+  if(!d||typeof d!=="object"||Array.isArray(d))return {ok:false,error:"O arquivo precisa ser um objeto JSON."};
+  if(d.app!=="weatherforge")return {ok:false,error:"Arquivo de outro app (esperado app: \"weatherforge\")."};
+  if(d.version!=null&&d.version!==1)return {ok:false,error:"Versão não suportada: "+d.version+" (esperado 1)."};
+  if(!d.name||!String(d.name).trim())return {ok:false,error:"Falta o campo obrigatório \"name\"."};
+  if(!Array.isArray(d.weathers)||!d.weathers.length)return {ok:false,error:"Falta a lista \"weathers\" (pelo menos 1 clima)."};
+  if(!Array.isArray(d.seasons)||!d.seasons.length)return {ok:false,error:"Falta a lista \"seasons\" (pelo menos 1 estação)."};
+  if(!d.transitions||typeof d.transitions!=="object"||Array.isArray(d.transitions))
+    return {ok:false,error:"Falta o objeto \"transitions\"."};
+  const ids=new Set();const weathers=[];
+  for(const w of d.weathers){
+    if(!w||typeof w!=="object"||!w.id||typeof w.id!=="string")
+      return {ok:false,error:"Clima sem id válido no arquivo."};
+    if(ids.has(w.id))return {ok:false,error:"Id de clima repetido no arquivo: "+w.id};
+    ids.add(w.id);
+    for(const campo of ["name","icon","tempBase","tempVar","precip","wind","humidity"])
+      if(w[campo]==null||w[campo]==="")
+        return {ok:false,error:"Clima “"+(w.name||w.id)+"” sem o campo obrigatório \""+campo+"\"."};
+    const erro=validarClima(w);
+    if(erro)return {ok:false,error:"Clima “"+w.name+"”: "+erro};
+    weathers.push(limparClima(w,w.id));
+  }
+  const seasonIds=new Set();const seasons=[];
+  for(const s of d.seasons){
+    if(!s||typeof s!=="object"||!s.id||typeof s.id!=="string")
+      return {ok:false,error:"Estação sem id válido no arquivo."};
+    if(seasonIds.has(s.id))return {ok:false,error:"Id de estação repetido no arquivo: "+s.id};
+    seasonIds.add(s.id);
+    for(const campo of ["name","duration","tempBias","precipBiasPct"])
+      if(s[campo]==null||s[campo]==="")
+        return {ok:false,error:"Estação “"+(s.name||s.id)+"” sem o campo obrigatório \""+campo+"\"."};
+    if(!Number.isFinite(Number(s.duration))||Number(s.duration)<1)
+      return {ok:false,error:"Estação “"+s.name+"” com duração inválida."};
+    if(!Number.isFinite(Number(s.tempBias))||!Number.isFinite(Number(s.precipBiasPct)))
+      return {ok:false,error:"Estação “"+s.name+"” com viés inválido."};
+    seasons.push({id:s.id,name:String(s.name).trim(),duration:Math.round(Number(s.duration)),
+      tempBias:Number(s.tempBias),precipBiasPct:Number(s.precipBiasPct)});
+  }
+  const transitions={};
+  for(const origem of Object.keys(d.transitions)){
+    if(!ids.has(origem))
+      return {ok:false,error:"Transição apontando para clima inexistente: origem \""+origem+"\" não está em \"weathers\"."};
+    const linha=d.transitions[origem];
+    if(!linha||typeof linha!=="object"||Array.isArray(linha))
+      return {ok:false,error:"Linha de transição inválida para o clima \""+origem+"\"."};
+    transitions[origem]={};
+    for(const destino of Object.keys(linha)){
+      if(!ids.has(destino))
+        return {ok:false,error:"Transição apontando para clima inexistente: destino \""+destino+"\" não está em \"weathers\"."};
+      const v=Number(linha[destino]);
+      if(!Number.isFinite(v)||v<0)
+        return {ok:false,error:"Probabilidade inválida na transição "+origem+" → "+destino+"."};
+      transitions[origem][destino]=v;
+    }
+  }
+  for(const w of weathers){
+    const linha=transitions[w.id];
+    const soma=linha?Object.values(linha).reduce((s,v)=>s+v,0):0;
+    if(soma<=0)
+      return {ok:false,error:"Linha de transição somando 0 para o clima “"+w.name+"”: importação recusada (dê alguma probabilidade de saída)."};
+    for(const outro of weathers)if(linha[outro.id]==null)linha[outro.id]=0;
+  }
+  conjunto={name:String(d.name).trim(),weathers,seasons,transitions};
+  editandoId=null;limparFormulario();
+  salvarLS();renderTudo();
+  simulate(Number($("simDias").value)||365,Number($("simSeed").value)||42,Number($("simLimiar").value));
+  return {ok:true,total:weathers.length};
+}
+
+/* ---------- render ---------- */
+function renderCabecalho(){
+  if(document.activeElement!==$("nomeConjunto"))$("nomeConjunto").value=conjunto.name;
+  $("stClimas").textContent=conjunto.weathers.length;
+  $("stEstacoes").textContent=conjunto.seasons.length;
+  $("stAno").textContent=conjunto.seasons.reduce((s,x)=>s+x.duration,0);
+  const invalidas=linhasInvalidas();
+  $("stMatriz").textContent=invalidas.length?invalidas.length+" linha(s) ≠ 100":"OK (100)";
+}
+function renderIcones(){
+  const caixa=$("icones");caixa.innerHTML="";
+  for(const nome of Object.keys(ICONS)){
+    const b=document.createElement("button");b.type="button";
+    b.className="iconeBtn"+(nome===iconeSel?" sel":"");b.title=ICONS[nome].label;b.dataset.icone=nome;
+    const c=document.createElement("canvas");c.width=16;c.height=16;drawIconInto(c,nome);
+    b.appendChild(c);
+    b.onclick=()=>{iconeSel=nome;renderIcones();};
+    caixa.appendChild(b);
+  }
+}
+function renderClimas(){
+  const lista=$("listaClimas");lista.innerHTML="";
+  for(const w of conjunto.weathers){
+    const el=document.createElement("div");el.className="clima";el.dataset.id=w.id;
+    const c=document.createElement("canvas");c.width=16;c.height=16;drawIconInto(c,w.icon);
+    const info=document.createElement("div");info.className="info";
+    const mods=(w.modifiers||[]).map(m=>'<span class="badge">'+esc(m.key)+" "+(m.value>0?"+":"")+m.value+"%</span>").join("");
+    info.innerHTML='<div class="nome">'+esc(w.name)+"</div>"+
+      '<div class="meta">🌡️ '+fmt(w.tempBase)+"°C ±"+fmt(w.tempVar)+" · 🌧️ "+fmt(w.precip)+" mm/dia · 💨 "+
+      fmt(w.wind,0)+" km/h · 💧 "+fmt(w.humidity,0)+"%"+
+      (w.effect?"<br>🎮 "+esc(w.effect):"")+(mods?"<br>"+mods:"")+"</div>";
+    const acoes=document.createElement("div");acoes.className="acoes";
+    const mk=(txt,fn,cls)=>{const b=document.createElement("button");b.className="mini "+(cls||"");b.textContent=txt;b.onclick=fn;acoes.appendChild(b);};
+    mk("✏️ Editar",()=>editar(w.id));
+    mk("⧉ Duplicar",()=>{const r=duplicateWeather(w.id);msg(r.ok?"Clima duplicado: "+r.weather.name:r.error);});
+    mk("× Excluir",()=>{const r=deleteWeather(w.id);msg(r.ok?"Clima excluído: "+w.name:"⛔ "+r.error);},"excluir");
+    el.appendChild(c);el.appendChild(info);el.appendChild(acoes);
+    lista.appendChild(el);
+  }
+  $("climasVazio").hidden=conjunto.weathers.length>0;
+}
+function renderEstacoes(){
+  const caixa=$("estacoes");caixa.innerHTML="";
+  conjunto.seasons.forEach((s,i)=>{
+    const div=document.createElement("div");div.className="estacao";
+    div.innerHTML="<h3>"+esc(s.name)+"</h3>"+
+      '<label>Nome<input data-estacao="'+i+'" data-campo="name" type="text" value="'+esc(s.name)+'"></label>'+
+      '<div class="grid3" style="grid-template-columns:1fr 1fr 1fr">'+
+      '<div><label>Duração (dias)<input data-estacao="'+i+'" data-campo="duration" type="number" min="1" step="1" value="'+s.duration+'"></label></div>'+
+      '<div><label>Viés temp. (°C)<input data-estacao="'+i+'" data-campo="tempBias" type="number" step="0.5" value="'+s.tempBias+'"></label></div>'+
+      '<div><label>Viés precip. (%)<input data-estacao="'+i+'" data-campo="precipBiasPct" type="number" step="1" value="'+s.precipBiasPct+'"></label></div>'+
+      "</div>";
+    caixa.appendChild(div);
+  });
+  caixa.querySelectorAll("input").forEach(inp=>{
+    inp.addEventListener("input",()=>{
+      const i=Number(inp.dataset.estacao),campo=inp.dataset.campo;
+      const valor=campo==="name"?inp.value:Number(inp.value);
+      if(campo!=="name"&&!Number.isFinite(valor))return;
+      updateSeason(i,{[campo]:valor});
+      if(campo==="name"){
+        const h=inp.closest(".estacao").querySelector("h3");
+        if(h)h.textContent=inp.value;
+      }
+    });
+  });
+}
+function renderMatriz(){
+  const tabela=$("matriz");
+  let html="<tr><th>hoje ↓ / amanhã →</th>"+
+    conjunto.weathers.map(w=>"<th>"+esc(w.name)+"</th>").join("")+"<th>soma</th></tr>";
+  for(const origem of conjunto.weathers){
+    html+="<tr><td>"+esc(origem.name)+"</td>";
+    for(const destino of conjunto.weathers){
+      const v=Number((conjunto.transitions[origem.id]||{})[destino.id])||0;
+      html+='<td><input type="number" min="0" step="1" value="'+v+'" data-de="'+origem.id+'" data-para="'+destino.id+'" aria-label="Probabilidade de '+esc(origem.name)+" para "+esc(destino.name)+'"></td>';
+    }
+    const soma=somaLinha(origem.id);
+    html+='<td class="somaCelula '+(Math.abs(soma-100)>0.001?"somaRuim":"somaOk")+'" data-soma-de="'+origem.id+'">'+fmt(soma,0)+"</td></tr>";
+  }
+  tabela.innerHTML=html;
+  tabela.querySelectorAll("input").forEach(inp=>{
+    inp.addEventListener("input",()=>{
+      const r=setTransition(inp.dataset.de,inp.dataset.para,Number(inp.value));
+      if(r.ok){
+        const celula=tabela.querySelector('[data-soma-de="'+inp.dataset.de+'"]');
+        if(celula){
+          celula.textContent=fmt(r.soma,0);
+          celula.className="somaCelula "+(Math.abs(r.soma-100)>0.001?"somaRuim":"somaOk");
+        }
+      }
+    });
+  });
+  renderMatrizAviso();
+}
+function renderMatrizAviso(){
+  const invalidas=linhasInvalidas();
+  $("matrizAviso").innerHTML=invalidas.length
+    ?invalidas.map(l=>'<div class="aviso">⚠️ Linha de “'+esc(l.name)+'” soma <b>'+fmt(l.soma,0)+
+      "</b> (não 100) — a simulação normaliza automaticamente"+
+      (l.soma===0?"; somando 0, o clima permanece o mesmo":"")+".</div>").join("")
+    :'<div class="ok">✅ Todas as linhas somam 100.</div>';
+}
+function renderBiblioteca(){
+  const lista=$("listaBiblioteca");lista.innerHTML="";
+  biblioteca.forEach((item,i)=>{
+    const li=document.createElement("li");
+    const txt=document.createElement("span");txt.className="txt";
+    txt.textContent=item.name+" ("+item.weathers.length+" climas)";
+    const botoes=document.createElement("span");botoes.className="botoes";
+    const abrir=document.createElement("button");abrir.className="mini";abrir.textContent="Abrir";
+    abrir.onclick=()=>{conjunto=clone(item);editandoId=null;limparFormulario();salvarLS();renderTudo();
+      simulate(Number($("simDias").value)||365,Number($("simSeed").value)||42,Number($("simLimiar").value));
+      msg("Conjunto aberto da biblioteca: "+item.name);};
+    const excluir=document.createElement("button");excluir.className="mini excluir";excluir.textContent="× Excluir";
+    excluir.onclick=()=>{biblioteca.splice(i,1);salvarLS();renderBiblioteca();msg("Removido da biblioteca: "+item.name);};
+    botoes.appendChild(abrir);botoes.appendChild(excluir);
+    li.appendChild(txt);li.appendChild(botoes);lista.appendChild(li);
+  });
+  $("bibVazia").hidden=biblioteca.length>0;
+}
+function desenharGrafico(sim){
+  const canvas=$("grafico"),x=canvas.getContext("2d");
+  const W=canvas.width,H=canvas.height,padL=56,padR=56,padT=18,padB=30;
+  x.clearRect(0,0,W,H);
+  x.fillStyle="#0b1626";x.fillRect(0,0,W,H);
+  if(!sim||!sim.days.length)return;
+  const temps=sim.days.map(d=>d.temp),precips=sim.days.map(d=>d.precip);
+  let tMin=Math.min(...temps),tMax=Math.max(...temps);
+  if(tMax-tMin<4){tMax+=2;tMin-=2;}
+  const pMax=Math.max(1,...precips);
+  const plotW=W-padL-padR,plotH=H-padT-padB;
+  const px=i=>padL+(sim.days.length===1?plotW/2:i/(sim.days.length-1)*plotW);
+  const pyTemp=t=>padT+(1-(t-tMin)/(tMax-tMin))*plotH;
+  const pyPrecip=p=>padT+plotH-(p/pMax)*plotH;
+  x.strokeStyle="#2a4568";x.fillStyle="#9db8d6";x.font="13px system-ui";x.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const y=padT+plotH*i/4;
+    x.beginPath();x.moveTo(padL,y);x.lineTo(W-padR,y);x.stroke();
+    x.fillText(fmt(tMax-(tMax-tMin)*i/4,0)+"°",8,y+4);
+    x.fillText(fmt(pMax*(1-i/4),0)+"mm",W-padR+8,y+4);
+  }
+  x.fillText("dia 1",padL,H-8);
+  x.fillText("dia "+sim.totalDays,W-padR-52,H-8);
+  /* barras de precipitação */
+  x.fillStyle="rgba(56,189,248,0.75)";
+  const larguraBarra=Math.max(1,plotW/sim.days.length*0.8);
+  sim.days.forEach((d,i)=>{
+    if(d.precip<=0)return;
+    const y=pyPrecip(d.precip);
+    x.fillRect(px(i)-larguraBarra/2,y,larguraBarra,padT+plotH-y);
+  });
+  /* linha de temperatura */
+  x.strokeStyle="#fb923c";x.lineWidth=2;x.beginPath();
+  sim.days.forEach((d,i)=>{const X=px(i),Y=pyTemp(d.temp);i===0?x.moveTo(X,Y):x.lineTo(X,Y);});
+  x.stroke();
+  if(sim.days.length===1){x.fillStyle="#fb923c";x.beginPath();x.arc(px(0),pyTemp(sim.days[0].temp),4,0,7);x.fill();}
+}
+function renderSimulacao(){
+  const sim=ultimaSim;if(!sim)return;
+  desenharGrafico(sim);
+  $("simTotal").textContent=sim.totalDays;
+  $("simTempMedia").textContent=fmt(sim.tempAvg)+"°C";
+  $("simPrecipTotal").textContent=fmt(sim.precipTotal,0)+" mm";
+  $("simEventosQtd").textContent=sim.events.heatwaves.length+sim.events.droughts.length;
+  $("simContagem").innerHTML=sim.counts.map(c=>{
+    const pct=sim.totalDays?c.count/sim.totalDays*100:0;
+    return '<div class="dist" style="grid-template-columns:1fr"><div><span>'+esc(c.name)+
+      "</span><b>"+c.count+" dias ("+fmt(pct)+"%)</b></div></div>"+
+      '<div class="barra"><i style="width:'+pct+'%"></i></div>';
+  }).join("");
+  $("simEstacoes").innerHTML='<table class="resumo"><tr><th>Estação</th><th>dias</th><th>temp. média</th><th>precip. média</th></tr>'+
+    sim.seasonStats.map(s=>"<tr><td>"+esc(s.name)+"</td><td>"+s.days+"</td><td>"+
+      (s.tempAvg==null?"–":fmt(s.tempAvg)+"°C")+"</td><td>"+
+      (s.precipAvg==null?"–":fmt(s.precipAvg)+" mm")+"</td></tr>").join("")+"</table>";
+  const e=sim.extremes;
+  $("simExtremos").innerHTML=
+    "🔥 Mais quente: <b>dia "+e.hottest.day+"</b> — "+fmt(e.hottest.temp)+"°C ("+esc(e.hottest.weatherName)+")<br>"+
+    "❄️ Mais frio: <b>dia "+e.coldest.day+"</b> — "+fmt(e.coldest.temp)+"°C ("+esc(e.coldest.weatherName)+")<br>"+
+    "🌧️ Mais chuvoso: <b>dia "+e.rainiest.day+"</b> — "+fmt(e.rainiest.precip)+" mm ("+esc(e.rainiest.weatherName)+")";
+  const eventos=[
+    ...sim.events.heatwaves.map(ev=>({tipo:"calor",...ev})),
+    ...sim.events.droughts.map(ev=>({tipo:"seca",...ev}))
+  ].sort((a,b)=>a.startDay-b.startDay);
+  $("simEventos").innerHTML=eventos.map(ev=>ev.tipo==="calor"
+    ?'<div class="evento">🔥 <b>Onda de calor:</b> dias '+ev.startDay+"–"+ev.endDay+" ("+ev.length+" dias acima de "+fmt(sim.heatThreshold,0)+"°C)</div>"
+    :'<div class="evento seca">🏜️ <b>Seca:</b> dias '+ev.startDay+"–"+ev.endDay+" ("+ev.length+" dias com precipitação &lt; 1 mm)</div>"
+  ).join("");
+  $("simEventosVazio").hidden=eventos.length>0;
+}
+function renderTudo(){
+  renderCabecalho();renderClimas();renderEstacoes();renderMatriz();renderBiblioteca();
+}
+
+/* ---------- formulário / ações ---------- */
+function linhaMod(mod){
+  const div=document.createElement("div");div.className="modRow";
+  div.innerHTML='<div><label>Chave<input class="modChave" type="text" placeholder="Ex.: fogo" value="'+esc(mod?mod.key:"")+'"></label></div>'+
+    '<div><label>Valor %<input class="modValor" type="number" step="1" value="'+(mod?mod.value:0)+'"></label></div>'+
+    '<button type="button" class="mini excluir">×</button>';
+  div.querySelector("button").onclick=()=>div.remove();
+  return div;
+}
+function renderMods(mods){
+  const caixa=$("mods");caixa.innerHTML="";
+  (mods&&mods.length?mods:[]).forEach(m=>caixa.appendChild(linhaMod(m)));
+}
+function lerMods(){
+  return [...$("mods").querySelectorAll(".modRow")].map(div=>({
+    key:div.querySelector(".modChave").value.trim(),
+    value:Number(div.querySelector(".modValor").value)
+  })).filter(m=>m.key);
+}
+function lerFormulario(){
+  return {name:$("fNome").value,icon:iconeSel,tempBase:Number($("fTempBase").value),
+    tempVar:Number($("fTempVar").value),precip:Number($("fPrecip").value),
+    wind:Number($("fVento").value),humidity:Number($("fUmidade").value),
+    effect:$("fEfeito").value,modifiers:lerMods()};
+}
+function limparFormulario(){
+  editandoId=null;iconeSel="sol";
+  $("fNome").value="";$("fTempBase").value=20;$("fTempVar").value=2;$("fPrecip").value=0;
+  $("fVento").value=10;$("fUmidade").value=50;$("fEfeito").value="";
+  renderMods([]);
+  $("editorTitulo").textContent="✏️ Novo clima";$("btnCancelarEdicao").hidden=true;
+  renderIcones();
+}
+function cancelarEdicao(){limparFormulario();}
+function editar(id){
+  const w=porId(id);if(!w)return;
+  editandoId=id;iconeSel=w.icon;
+  $("fNome").value=w.name;$("fTempBase").value=w.tempBase;$("fTempVar").value=w.tempVar;
+  $("fPrecip").value=w.precip;$("fVento").value=w.wind;$("fUmidade").value=w.humidity;
+  $("fEfeito").value=w.effect||"";
+  renderMods(w.modifiers||[]);
+  $("editorTitulo").textContent="✏️ Editando: "+w.name;$("btnCancelarEdicao").hidden=false;
+  renderIcones();
+  $("editorTitulo").scrollIntoView({block:"center"});
+}
+$("btnAddMod").onclick=()=>$("mods").appendChild(linhaMod(null));
+$("btnSalvar").onclick=()=>{
+  const dados=lerFormulario();
+  const r=editandoId?updateWeather(editandoId,dados):addWeather(dados);
+  if(!r.ok){msg("⛔ "+r.error);return;}
+  msg("Clima salvo: "+r.weather.name);
+  limparFormulario();renderTudo();
+};
+$("btnCancelarEdicao").onclick=()=>{cancelarEdicao();msg("Edição cancelada.");};
+function carregarPreset(){
+  conjunto=presetData();limparFormulario();salvarLS();renderTudo();
+  simulate(Number($("simDias").value)||365,Number($("simSeed").value)||42,Number($("simLimiar").value));
+}
+$("btnPreset").onclick=()=>{carregarPreset();msg("Exemplo carregado: Clima de Aurel (8 climas, 4 estações) — genérico, não-cânone.");};
+$("btnNovo").onclick=()=>{
+  conjunto=conjuntoVazio("Meu clima");limparFormulario();salvarLS();renderTudo();
+  msg("Conjunto novo: crie o primeiro clima no editor!");
+};
+$("nomeConjunto").addEventListener("input",e=>{conjunto.name=e.target.value;salvarLS();});
+$("btnBiblioteca").onclick=()=>{
+  const item=clone(conjunto);item.name=conjunto.name.trim()||"Sem nome";
+  const i=biblioteca.findIndex(b=>norm(b.name)===norm(item.name));
+  if(i>=0)biblioteca[i]=item;else biblioteca.push(item);
+  salvarLS();renderBiblioteca();msg("Guardado na biblioteca: "+item.name);
+};
+$("btnExportar").onclick=()=>{
+  const blob=new Blob([JSON.stringify(exportData(),null,2)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="weatherforge-clima.json";a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  msg("JSON exportado: "+conjunto.name);
+};
+$("btnImportar").onclick=()=>$("fileImport").click();
+$("fileImport").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  const r=importText(await f.text());
+  msg(r.ok?"Importado: "+conjunto.name+" ("+r.total+" climas)":"⛔ Importação recusada: "+r.error);
+});
+function simularDaUI(dias){
+  if(dias!=null)$("simDias").value=dias;
+  const r=simulate(Number($("simDias").value)||365,Number($("simSeed").value)||42,Number($("simLimiar").value));
+  if(!r.ok){msg("⛔ "+r.error);return;}
+  msg("Simulação pronta: "+r.totalDays+" dias, seed "+r.seed+" — temperatura média "+fmt(r.tempAvg)+"°C, "+
+    fmt(r.precipTotal,0)+" mm no total.");
+}
+$("btnSimular").onclick=()=>simularDaUI(null);
+document.querySelectorAll("[data-dias]").forEach(b=>{
+  b.onclick=()=>simularDaUI(Number(b.dataset.dias));
+});
+
+/* ---------- início ---------- */
+if(!carregarLS()){conjunto=presetData();salvarLS();}
+limparFormulario();
+renderTudo();
+simulate(365,42,32);
+
+/* ---------- API pública (verificação / integração) ---------- */
+window.WeatherForge={
+  getState:()=>({name:conjunto.name,weathers:clone(conjunto.weathers),
+    seasons:clone(conjunto.seasons),transitions:clone(conjunto.transitions),
+    biblioteca:clone(biblioteca),ultimaSim:ultimaSim?clone(ultimaSim):null}),
+  getWeathers:()=>clone(conjunto.weathers),
+  preset:()=>{carregarPreset();return clone(conjunto);},
+  novoConjunto:(nome)=>{conjunto=conjuntoVazio(nome);limparFormulario();salvarLS();renderTudo();},
+  addWeather,updateWeather,duplicateWeather,deleteWeather,updateSeason,setTransition,
+  simulate,computeSimulation,exportData,importText,
+  rowSum:somaLinha,invalidRows:linhasInvalidas,
+  iconNames:()=>Object.keys(ICONS),
+  iconHashes:()=>Object.fromEntries(Object.keys(ICONS).map(k=>[k,iconHash(k)]))
+};
+</script>
+</body>
+</html>
